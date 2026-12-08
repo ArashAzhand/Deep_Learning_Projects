@@ -19,9 +19,9 @@ Welcome to my deep learning project repository. This repository contains various
    - **Key Topics**: Convolutional layer, Hyperparameter tuning with wandb. 
 
 ### 4. [Simple Calculator](./Simple_Calculator)
-   - **Description**: Learning addition of two numbers using a small feedforward neural network in PyTorch.
+   - **Description**: Learning addition and subtraction (`+` and `-`) of two numbers using an operation-conditioned neural network in PyTorch.
    - **Technologies**: PyTorch, NumPy, scikit-learn, Matplotlib.
-   - **Key Topics**: Regression with Neural Networks, PyTorch DataLoader, MSE Loss, SGD Optimizer.
+   - **Key Topics**: Operation Embeddings, Regression with Neural Networks, PyTorch DataLoader, MSE Loss, Adam Optimizer.
    
 
 ## Installation

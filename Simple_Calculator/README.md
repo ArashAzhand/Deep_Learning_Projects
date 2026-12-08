@@ -1,49 +1,59 @@
-# Simple Calculator (Neural Network Addition)
+# Simple Calculator (Neural Network Addition and Subtraction)
 
-This project implements a small neural network in PyTorch that learns to add two numbers (`y = x1 + x2`). The goal is to practice building a complete PyTorch workflow from scratch: synthetic data generation, `TensorDataset` and `DataLoader` setup, model definition, training and validation loops, evaluation, and interactive inference.
+This project implements a small neural network in PyTorch that learns to both add and subtract two numbers based on a user-selected operation (`+` or `-`). It is designed as a hands-on deep learning exercise covering synthetic data generation, operation conditioning with embeddings, `TensorDataset` and `DataLoader` setup, training and validation loops, evaluation, and interactive inference.
 
 ## Overview
 
-Instead of hardcoding addition, a lightweight feedforward network is trained on pairs of integers and their sums. After 100 epochs, the model converges close to zero error on the held-out test set and generalizes reasonably well even to numbers well outside its training range.
+Instead of hardcoding arithmetic, an operation-conditioned feedforward network is trained on synthetic examples where each sample contains an operator (`+` or `-`) and two integers. After 150 epochs, the model learns opposite sign weights for the second operand during subtraction versus addition, reaches near-zero error on the test set, and generalizes well beyond its training range.
 
 ## Dataset
 
-- **Size**: 400 randomly generated integer pairs `(x1, x2)` sampled uniformly from `[-10, 10)`.
-- **Target**: Exact sum `y = x1 + x2`.
+- **Size**: 800 randomly generated examples (414 addition, 386 subtraction).
+- **Inputs**:
+  - Operation ID: `0` for `-`, `1` for `+`
+  - Two integers `(x1, x2)` sampled uniformly from `[-10, 10)`
+- **Target**: `x1 + x2` when the operation is `+`, or `x1 - x2` when the operation is `-`.
 - **Split**:
-  - Training set: 280 samples (70%)
-  - Validation set: 60 samples (15%)
-  - Test set: 60 samples (15%)
+  - Training set: 560 samples (70%)
+  - Validation set: 120 samples (15%)
+  - Test set: 120 samples (15%)
 
-All splits are converted to `float32` tensors and loaded in mini-batches of size 8.
+Operation IDs are stored as `int64` (`torch.long`) tensors and numeric pairs/targets as `float32` tensors, loaded in mini-batches of size 16.
 
 ## Model and Training
 
-The model (`SimpleAddModel`) is a two-layer fully connected network:
+The model (`SimpleCalculatorModel`) adds a learned operation embedding ahead of a small two-layer network:
 
-- Input layer: `Linear(2, 4)` followed by `ReLU`
-- Output layer: `Linear(4, 1)`
+- Operation embedding: `nn.Embedding(2, 2)` learns two weights per operator and multiplies them element-wise with `(x1, x2)`
+- Hidden layer: `nn.Linear(2, 8)` followed by `ReLU`
+- Output layer: `nn.Linear(8, 1)`
 
 Training configuration:
 
 - **Loss function**: Mean Squared Error (`MSELoss`)
-- **Optimizer**: Stochastic Gradient Descent (`SGD`) with learning rate `0.01`
-- **Epochs**: 100
+- **Optimizer**: `Adam` with learning rate `0.01`
+- **Scheduler**: `StepLR` (`step_size=50`, `gamma=0.3`)
+- **Epochs**: 150
 - **Device**: Uses CUDA automatically if a GPU is available, otherwise falls back to CPU
 
 ## Results
 
-After 100 epochs of training:
+After 150 epochs of training:
 
-- **Final Training MSE**: `0.000064`
-- **Final Validation MSE**: `0.000027`
-- **Test MSE**: `0.000049`
+- **Final Training MSE**: `0.000204`
+- **Final Validation MSE**: `0.000288`
+- **Test MSE**: `0.000186`
 
-Sample test set predictions match the true sums within about `0.01` to `0.03`. When tested on out-of-range inputs far beyond `[-10, 10)`, the model continues to track the linear relationship closely (for example, predicting `200.20` for `100 + 100`, `-999.09` for `-400 + -600`, and `11509.84` for `1500 + 10000`), with only slight drift at very large magnitudes.
+Inspecting the learned embedding weights shows how the network internally distinguishes the two operations:
+
+- `'-'` (id `0`): `[-0.8487, +0.7309]` (opposite signs on `x1` and `x2`)
+- `'+'` (id `1`): `[-0.8487, -0.7307]` (matching signs on `x1` and `x2`)
+
+Sample test predictions match the true answers within `0.01`. When tested on out-of-range inputs far beyond `[-10, 10)`, the model continues to track both operations closely (for example, predicting `200.14` for `100 + 100`, `60.16` for `100 - 40`, `-174.85` for `-250 + 75`, `201.66` for `-400 - -600`, `11523.28` for `1500 + 10000`, and `8487.47` for `10000 - 1500`).
 
 ## Files
 
-- `main.ipynb` — Full implementation, training/validation loss curve, test evaluation, out-of-range check, and an interactive calculator loop.
+- `main.ipynb` — Full implementation, training/validation loss curve, learned embedding inspection, test evaluation, out-of-range check, and an interactive calculator loop.
 - `README.md` — Project overview and usage instructions.
 
 ## Getting Started
@@ -67,10 +77,10 @@ Sample test set predictions match the true sums within about `0.01` to `0.03`. W
    jupyter notebook main.ipynb
    ```
 
-4. Run the final cell to test the model interactively by entering any two numbers (type `q` or press Enter to stop).
+4. Run the final cell to use the interactive calculator: choose `+` or `-` first, then enter two numbers (type `q` or press Enter to stop).
 
 ## Ideas for Extending This Project
 
-- Add support for subtraction, multiplication, and division by passing an operation flag alongside the two input numbers.
-- Train on continuous floating-point numbers instead of only integers.
-- Compare how different activations (or removing ReLU altogether) affect extrapolation error on large inputs.
+- Extend the operation set to support multiplication (`*`) and division (`/`), which require deeper nonlinear interactions than linear weighting alone.
+- Train on floating-point inputs in addition to integers.
+- Experiment with different embedding or hidden layer sizes and compare extrapolation accuracy on large values.

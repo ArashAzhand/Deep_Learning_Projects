@@ -1,67 +1,76 @@
-# Simple Neural Network Calculator
+# Simple Calculator (Neural Network Addition)
 
-A small PyTorch project that trains a feedforward neural network to add two numbers ($y = x_1 + x_2$). Even though addition is trivial to write in regular code, treating it as a regression problem is a clean way to practice building a full PyTorch workflow from scratch: synthetic data generation, train/validation/test splitting, `DataLoader` batching, model definition, training loops, evaluation, and interactive inference.
+This project implements a small neural network in PyTorch that learns to add two numbers (`y = x1 + x2`). The goal is to practice building a complete PyTorch workflow from scratch: synthetic data generation, `TensorDataset` and `DataLoader` setup, model definition, training and validation loops, evaluation, and interactive inference.
 
 ## Overview
 
-The notebook (`main.ipynb`) walks through the complete pipeline step by step:
+Instead of hardcoding addition, a lightweight feedforward network is trained on pairs of integers and their sums. After 100 epochs, the model converges close to zero error on the held-out test set and generalizes reasonably well even to numbers well outside its training range.
 
-1. Generate 400 synthetic integer pairs $(x_1, x_2)$ sampled uniformly from $[-10, 10)$ with targets $y = x_1 + x_2$.
-2. Split the dataset into training, validation, and test sets (70% / 15% / 15%).
-3. Convert the splits to `float32` PyTorch tensors and wrap them in `TensorDataset` and `DataLoader` objects (batch size 8).
-4. Train a compact two-layer neural network using Mean Squared Error (MSE) loss and Stochastic Gradient Descent (SGD).
-5. Plot training and validation loss curves, evaluate on the held-out test set, check extrapolation on much larger numbers, and test custom inputs interactively.
+## Dataset
 
-## Model Architecture
+- **Size**: 400 randomly generated integer pairs `(x1, x2)` sampled uniformly from `[-10, 10)`.
+- **Target**: Exact sum `y = x1 + x2`.
+- **Split**:
+  - Training set: 280 samples (70%)
+  - Validation set: 60 samples (15%)
+  - Test set: 60 samples (15%)
 
-`SimpleAddModel` is a lightweight multilayer perceptron with 17 trainable parameters:
+All splits are converted to `float32` tensors and loaded in mini-batches of size 8.
 
-- Input layer: `Linear(2 -> 4)` followed by `ReLU`
-- Output layer: `Linear(4 -> 1)`
+## Model and Training
 
-## Training Setup
+The model (`SimpleAddModel`) is a two-layer fully connected network:
 
-- **Dataset size**: 400 samples (280 train, 60 validation, 60 test)
-- **Input range**: integers in $[-10, 10)$
-- **Loss function**: `MSELoss`
-- **Optimizer**: `SGD` with learning rate `0.01`
-- **Batch size**: `8`
-- **Epochs**: `100`
-- **Device**: Uses CUDA automatically when available, falling back to CPU otherwise
+- Input layer: `Linear(2, 4)` followed by `ReLU`
+- Output layer: `Linear(4, 1)`
+
+Training configuration:
+
+- **Loss function**: Mean Squared Error (`MSELoss`)
+- **Optimizer**: Stochastic Gradient Descent (`SGD`) with learning rate `0.01`
+- **Epochs**: 100
+- **Device**: Uses CUDA automatically if a GPU is available, otherwise falls back to CPU
 
 ## Results
 
-After 100 epochs, both training and validation losses converge close to zero:
+After 100 epochs of training:
 
 - **Final Training MSE**: `0.000064`
 - **Final Validation MSE**: `0.000027`
 - **Test MSE**: `0.000049`
 
-Because the network approximates a linear relationship over the positive and negative halves of the input space, it also extrapolates reasonably well outside its $[-10, 10)$ training range. For example, on unseen larger inputs it predicts `300.28` for `100 + 200`, `-174.89` for `-250 + 75`, and `11514.25` for `10000 + 1500` (where a small residual slope error becomes noticeable at larger scales).
+Sample test set predictions match the true sums within about `0.01` to `0.03`. When tested on out-of-range inputs far beyond `[-10, 10)`, the model continues to track the linear relationship closely (for example, predicting `200.20` for `100 + 100`, `-999.09` for `-400 + -600`, and `11509.84` for `1500 + 10000`), with only slight drift at very large magnitudes.
 
-## Requirements
+## Files
 
-- Python 3.9+
-- `torch`
-- `numpy`
-- `scikit-learn`
-- `matplotlib`
-- `jupyter` (or VS Code with the Jupyter extension)
+- `main.ipynb` — Full implementation, training/validation loss curve, test evaluation, out-of-range check, and an interactive calculator loop.
+- `README.md` — Project overview and usage instructions.
 
-Install the dependencies with:
+## Getting Started
 
-```bash
-pip install torch numpy scikit-learn matplotlib jupyter
-```
+1. Clone the repository and navigate to this project folder:
 
-## How to Run
+   ```bash
+   git clone https://github.com/ArashAzhand/Deep_Learning_Projects.git
+   cd Deep_Learning_Projects/Simple_Calculator
+   ```
 
-1. Open `main.ipynb` in Jupyter Notebook, JupyterLab, or VS Code.
-2. Run the cells in order from top to bottom to generate the dataset, train the model, view the loss curve, and check test predictions.
-3. Run the final interactive cell to type your own pairs of numbers and see the model's predicted sum. Enter `q` at either prompt to exit.
+2. Install the required packages:
+
+   ```bash
+   pip install torch numpy scikit-learn matplotlib jupyter
+   ```
+
+3. Open and run the notebook:
+
+   ```bash
+   jupyter notebook main.ipynb
+   ```
+
+4. Run the final cell to test the model interactively by entering any two numbers (type `q` or press Enter to stop).
 
 ## Ideas for Extending This Project
 
-- Expand the dataset range or mix floating-point values into training to reduce scaling drift during extrapolation.
-- Add other operations (subtraction, multiplication, division) by encoding the operator as an extra input feature.
-- Compare `SGD` with `Adam` or experiment with removing the `ReLU` activation to see how a purely linear model behaves on the same task.
+- Add support for subtraction, multiplication, and division by passing an operation flag alongside the two input numbers.
+- Train on continuous floating-point numbers instead of only integers.
+- Compare how different activations (or removing ReLU altogether) affect extrapolation error on large inputs.

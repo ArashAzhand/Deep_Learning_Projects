@@ -17,6 +17,11 @@ Welcome to my deep learning project repository. This repository contains various
    - **Description**: Detecting handwriting using convolutional network.
    - **Technologies**: pytorch, torchvision, matplot, scikit-learn, numpy, wandb.
    - **Key Topics**: Convolutional layer, Hyperparameter tuning with wandb. 
+
+### 4. [Simple Calculator](./Simple_Calculator)
+   - **Description**: Learning addition of two numbers using a small feedforward neural network in PyTorch.
+   - **Technologies**: PyTorch, NumPy, scikit-learn, Matplotlib.
+   - **Key Topics**: Regression with Neural Networks, PyTorch DataLoader, MSE Loss, SGD Optimizer.
    
 
 ## Installation
